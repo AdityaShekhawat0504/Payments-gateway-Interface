@@ -1,4 +1,7 @@
-// Enhanced Payment Form JavaScript with error fixes and improvements
+// Client-side card form validation. Nothing is sent to a server.
+
+// Test number that always declines, so the failure path can be demoed on purpose.
+const DECLINE_TEST_NUMBER = '4000000000000002';
 
 class PaymentFormValidator {
     constructor() {
@@ -40,8 +43,8 @@ class PaymentFormValidator {
         if (!name) return 'Please enter cardholder name.';
         if (name.length < 2) return 'Name must be at least 2 characters.';
         if (name.length > 50) return 'Name must be less than 50 characters.';
-        // Updated regex to be more permissive but still secure
-        if (!/^[a-zA-Z\s\-'\.]{2,}$/.test(name)) {
+        // Unicode letters, so names like "Müller" or "José" are accepted.
+        if (!/^[\p{L}\s\-'.]{2,}$/u.test(name)) {
             return 'Invalid name (letters, spaces, hyphens, apostrophes, and periods only).';
         }
         return '';
@@ -127,11 +130,9 @@ class PaymentFormValidator {
         // If the year seems too far in the past, assume next century
         const adjustedYear = fullYear < currentYear - 10 ? fullYear + 100 : fullYear;
         
-        const expiryDate = new Date(adjustedYear, month - 1, 1);
-        const currentDate = new Date();
-        currentDate.setDate(1); // Set to first day of current month
-        
-        if (expiryDate < currentDate) {
+        // A card is valid through the last day of its expiry month.
+        const expiryDate = new Date(adjustedYear, month, 1);
+        if (expiryDate <= new Date()) {
             return 'Card has expired.';
         }
         
@@ -148,7 +149,9 @@ class PaymentFormValidator {
 
     validateCvv(cvv) {
         if (!cvv) return 'Please enter CVV.';
-        if (!/^\d{3,4}$/.test(cvv)) return 'CVV must be 3-4 digits.';
+        const isAmex = this.getCardType(this.getCleanValue('card-number')) === 'American Express';
+        if (isAmex && !/^\d{4}$/.test(cvv)) return 'American Express CVV is 4 digits.';
+        if (!isAmex && !/^\d{3}$/.test(cvv)) return 'CVV must be 3 digits.';
         return '';
     }
 
@@ -315,15 +318,16 @@ class PaymentFormValidator {
         setTimeout(() => {
             const name = document.getElementById('name').value.trim();
             const amount = parseFloat(document.getElementById('amount').value);
+            const cardNumber = this.getCleanValue('card-number');
             
             if (button) {
                 button.disabled = false;
                 button.classList.remove('loading');
-                button.textContent = 'Submit Payment';
+                button.textContent = 'Pay Now';
             }
             
-            // Simulate success (in real app, handle actual API response)
-            if (Math.random() > 0.1) { // 90% success rate for demo
+            // Deterministic demo outcome: one documented test number declines.
+            if (cardNumber !== DECLINE_TEST_NUMBER) {
                 this.showMessage(
                     `Payment of $${amount.toFixed(2)} successful! Thank you, ${name}.`,
                     'success-message'
@@ -331,7 +335,7 @@ class PaymentFormValidator {
                 this.clearForm();
             } else {
                 this.showMessage(
-                    'Payment failed. Please try again or contact support.',
+                    'Card declined (test decline number). No payment was attempted.',
                     'error-message'
                 );
             }
@@ -390,7 +394,7 @@ class PaymentFormValidator {
                 
                 // Prevent paste of invalid characters for certain fields
                 if (fieldKey === 'card-number' || fieldKey === 'cvv') {
-                    inputElement.addEventListener('paste', (e) => {
+                    inputElement.addEventListener('paste', () => {
                         setTimeout(() => this.handleInput(fieldKey), 0);
                     });
                 }
@@ -434,4 +438,10 @@ class PaymentFormValidator {
 }
 
 // Initialize the payment form validator when the script loads
-const paymentValidator = new PaymentFormValidator();
+if (typeof document !== 'undefined') {
+    new PaymentFormValidator();
+}
+
+if (typeof module !== 'undefined') {
+    module.exports = { PaymentFormValidator, DECLINE_TEST_NUMBER };
+}

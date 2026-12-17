@@ -345,3 +345,16 @@ button:disabled {
         transition-duration: 0.01ms !important;
     }
 }
+/* Helper text and demo disclaimer */
+#card-help {
+    margin: 6px 0 0;
+    font-size: 0.8rem;
+    color: #6b7280;
+}
+
+.disclaimer {
+    margin: 16px 0 0;
+    font-size: 0.8rem;
+    color: #6b7280;
+    text-align: center;
+}
