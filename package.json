@@ -1,0 +1,10 @@
+{
+  "name": "payments-gateway-interface",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Client-side checkout form with card validation (Luhn, expiry, CVV). Demo only, no payments processed.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  }
+}
